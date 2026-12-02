@@ -108,3 +108,17 @@ input,select { width:100%; min-width:0; padding:12px; border:1px solid #59442e; 
 footer { padding:12px 8px 20px; text-align:center; color:#756d7a; font-size:9px; letter-spacing:1px; }
 footer span { color:#d3a64e; }
 @media (max-width:390px) { .main-content { padding:16px 11px 25px; } .topbar { padding:11px; } .brand { font-size:13px; } .balance-pill { font-size:11px; padding:8px; } .game-grid,.shop-grid { grid-template-columns:1fr; } .game-card { min-height:145px; } .hero h1 { font-size:24px; } .profile-stats.extended { grid-template-columns:repeat(2,minmax(0,1fr)); } .nav-item { font-size:9px; } }
+
+
+/* Бесплатные способы получить виртуальные RC */
+.free-entry-button { width:100%; min-height:46px; margin-top:4px; padding:12px; border:1px solid #9a743b; border-radius:12px; color:#f5d88e; background:linear-gradient(135deg,#302333,#1a171f); font-weight:900; }
+.free-panel { padding:20px 16px; border:1px solid rgba(212,169,85,.3); border-radius:20px; background:radial-gradient(circle at top,#2b1d30,#15121a 60%,#111016); }
+.free-card { display:grid; grid-template-columns:42px minmax(0,1fr); gap:8px 12px; align-items:center; margin:12px 0; padding:14px; border:1px solid #57432e; border-radius:15px; background:linear-gradient(135deg,#211a24,#121117); }
+.free-icon { grid-row:span 2; font-size:30px; text-align:center; }
+.free-card h3 { margin:0 0 4px; }
+.free-card p { margin:0; font-size:12px; }
+.free-card button { grid-column:1 / -1; width:100%; margin-top:5px; }
+.free-card button:disabled { opacity:.7; }
+.free-balance { margin-top:18px; padding:15px; border-radius:12px; background:#ffffff0b; color:#d7c7a8; text-align:center; }
+.free-balance strong { color:#f3d48f; }
+@media (max-width:430px) { .nav-item { font-size:8px; } }

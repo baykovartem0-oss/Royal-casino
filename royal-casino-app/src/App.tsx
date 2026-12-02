@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 
-type Page = 'home' | 'games' | 'roulette' | 'blackjack' | 'dice' | 'shop' | 'vip' | 'profile' | 'tasks'
+type Page = 'home' | 'games' | 'roulette' | 'blackjack' | 'dice' | 'shop' | 'vip' | 'profile' | 'tasks' | 'free'
 type Bet = { kind: 'red' | 'black' | 'even' | 'odd' | 'low' | 'high' | 'number'; value?: number; amount: number }
 type Slot = 'frame' | 'avatar' | 'winEffect' | 'table'
 type ShopItem = { id: number; name: string; description: string; price: number; icon: string; slot: Slot; owned?: boolean }
@@ -36,7 +36,9 @@ const taskTemplates = [
 
 function readNumber(key: string, fallback: number) {
   try {
-    const value = Number(localStorage.getItem(key))
+    const raw = localStorage.getItem(key)
+    if (raw === null) return fallback
+    const value = Number(raw)
     return Number.isFinite(value) && value >= 0 ? value : fallback
   } catch { return fallback }
 }
@@ -57,6 +59,13 @@ function makeTasks(): Task[] {
 export default function App() {
   const [page, setPage] = useState<Page>('home')
   const [balance, setBalance] = useState(() => readNumber('royal_balance', 1000))
+  const [dailyBonusDate, setDailyBonusDate] = useState(() => { try { return localStorage.getItem('royal_daily_bonus_date') || '' } catch { return '' } })
+  const [wheelDate, setWheelDate] = useState(() => { try { return localStorage.getItem('royal_wheel_date') || '' } catch { return '' } })
+  const [clickerDate, setClickerDate] = useState(() => { try { return localStorage.getItem('royal_clicker_date') || '' } catch { return '' } })
+  const [clickerCount, setClickerCount] = useState(() => readNumber('royal_clicker_count', 0))
+  const [emergencyDate, setEmergencyDate] = useState(() => { try { return localStorage.getItem('royal_emergency_date') || '' } catch { return '' } })
+  const today = todayKey()
+  const clicksToday = clickerDate === today ? clickerCount : 0
   const [level, setLevel] = useState(() => Math.min(50, Math.max(1, readNumber('royal_level', 1))))
   const [xp, setXp] = useState(() => readNumber('royal_xp', 0))
   const [levelNotice, setLevelNotice] = useState<LevelReward | null>(null)
@@ -95,6 +104,11 @@ export default function App() {
   const [diceMessage, setDiceMessage] = useState('Угадай: сумма двух костей будет больше или меньше 7?')
 
   useEffect(() => { localStorage.setItem('royal_balance', String(balance)) }, [balance])
+  useEffect(() => { localStorage.setItem('royal_daily_bonus_date', dailyBonusDate) }, [dailyBonusDate])
+  useEffect(() => { localStorage.setItem('royal_wheel_date', wheelDate) }, [wheelDate])
+  useEffect(() => { localStorage.setItem('royal_clicker_date', clickerDate) }, [clickerDate])
+  useEffect(() => { localStorage.setItem('royal_clicker_count', String(clickerCount)) }, [clickerCount])
+  useEffect(() => { localStorage.setItem('royal_emergency_date', emergencyDate) }, [emergencyDate])
   useEffect(() => { localStorage.setItem('royal_level', String(level)) }, [level])
   useEffect(() => { localStorage.setItem('royal_xp', String(xp)) }, [xp])
   useEffect(() => { localStorage.setItem('royal_vip', String(legacyVip)) }, [legacyVip])
@@ -268,6 +282,31 @@ export default function App() {
   }
   const cardsText = (cards: string[]) => cards.map((c, i) => <span className={`playing-card ${c.includes('♥') || c.includes('♦') ? 'red-card' : ''}`} key={i}>{c}</span>)
 
+  const claimDailyBonus = () => {
+    if (dailyBonusDate === today) return
+    setBalance(v => v + 500); setDailyBonusDate(today)
+    addActivity('Ежедневный бонус: +500 RC')
+  }
+  const spinFreeWheel = () => {
+    if (wheelDate === today) return
+    const prizes = [100, 250, 500, 1000]
+    const prize = prizes[Math.floor(Math.random() * prizes.length)]
+    setBalance(v => v + prize); setWheelDate(today)
+    addActivity(`Колесо удачи: выиграно ${format(prize)}`)
+    alert(`Колесо удачи принесло ${format(prize)}!`)
+  }
+  const collectCoins = () => {
+    if (clicksToday >= 20) return
+    const nextCount = clicksToday + 1
+    setClickerDate(today); setClickerCount(nextCount); setBalance(v => v + 5)
+    addActivity('Сбор монет: +5 RC')
+  }
+  const claimEmergency = () => {
+    if (balance > 0 || emergencyDate === today) return
+    setBalance(v => v + 300); setEmergencyDate(today)
+    addActivity('Аварийная помощь: +300 RC')
+  }
+
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -279,8 +318,18 @@ export default function App() {
         {page === 'home' && <section className="hero">
           <div className="eyebrow">WELCOME TO THE ROYAL CLUB</div><h1>ТВОЯ ИГРА.<span>ТВОИ ПРАВИЛА.</span></h1>
           <p>Добро пожаловать в ROYAL CASINO — клуб бесплатных виртуальных развлечений.</p>
-          <div className="hero-actions"><button className="primary" onClick={() => go('games')}>Выбрать игру</button><button className="secondary" onClick={() => go('shop')}>Открыть магазин</button></div>
+          <div className="hero-actions"><button className="primary" onClick={() => go('games')}>Выбрать игру</button><button className="secondary" onClick={() => go('shop')}>Открыть магазин</button></div><button className="free-entry-button" onClick={() => go('free')}>🎁 Получить бесплатные RC</button>
           <div className="stat-grid"><div><strong>{format(balance)}</strong><small>ТВОЙ БАЛАНС</small></div><div><strong>{level}</strong><small>УРОВЕНЬ</small></div><div><strong>{currentVip.name.toUpperCase()}</strong><small>VIP-СТАТУС</small></div></div>
+        </section>}
+        {page === 'free' && <section className="free-panel">
+          <button className="back" onClick={() => go('home')}>← На главную</button>
+          <div className="eyebrow">ROYAL REWARDS</div><h2>Бесплатные RC</h2>
+          <p className="muted">Пополняй игровой баланс бесплатно. Все награды — только виртуальные Royal Coins.</p>
+          <article className="free-card"><div className="free-icon">🎁</div><div><h3>Ежедневный бонус</h3><p>Забирай 500 RC один раз в день.</p></div><button className={dailyBonusDate === today ? 'owned' : 'primary'} disabled={dailyBonusDate === today} onClick={claimDailyBonus}>{dailyBonusDate === today ? 'Уже получен' : 'Забрать +500 RC'}</button></article>
+          <article className="free-card"><div className="free-icon">🎡</div><div><h3>Колесо удачи</h3><p>Одна бесплатная попытка в день. Приз: 100, 250, 500 или 1000 RC.</p></div><button className={wheelDate === today ? 'owned' : 'primary'} disabled={wheelDate === today} onClick={spinFreeWheel}>{wheelDate === today ? 'Попытка использована' : 'Крутить бесплатно'}</button></article>
+          <article className="free-card"><div className="free-icon">🪙</div><div><h3>Сбор монет</h3><p>Нажимай и получай по 5 RC. Осталось на сегодня: {20 - clicksToday} из 20.</p></div><button className="primary" disabled={clicksToday >= 20} onClick={collectCoins}>{clicksToday >= 20 ? 'Лимит на сегодня' : 'Собрать +5 RC'}</button></article>
+          <article className="free-card"><div className="free-icon">🛟</div><div><h3>Аварийная помощь</h3><p>Если баланс опустился до нуля, можно получить 300 RC один раз в день.</p></div><button className={balance > 0 || emergencyDate === today ? 'owned' : 'primary'} disabled={balance > 0 || emergencyDate === today} onClick={claimEmergency}>{balance > 0 ? 'Доступно при 0 RC' : emergencyDate === today ? 'Уже использовано' : 'Получить +300 RC'}</button></article>
+          <div className="free-balance">Твой текущий баланс: <strong>{format(balance)}</strong></div>
         </section>}
         {page === 'games' && <section><div className="section-head"><div><div className="eyebrow">GAME LOBBY</div><h2>Выбери игру</h2></div></div><div className="game-grid">
           <button className="game-card" onClick={() => go('roulette')}><div className="game-art">🎡</div><h3>Европейская рулетка</h3><p>Колесо, 37 чисел и ставки</p><span>ИГРАТЬ →</span></button>
@@ -295,7 +344,7 @@ export default function App() {
         {page === 'tasks' && <section><div className="eyebrow">DAILY CHALLENGES</div><h2>Ежедневные задания</h2><p className="muted">Задания обновляются каждый день. Награды начисляются только в виртуальных RC и XP.</p><div className="task-list">{tasks.map(task => <article className="task-card" key={task.id}><div className="task-top"><div><h3>{task.title}</h3><p>{task.description}</p></div><span className="task-reward">🪙 {task.rc} RC<br/>⭐ {task.xp} XP</span></div><div className="progress-label"><span>Прогресс</span><b>{task.progress}/{task.target}</b></div><div className="xp-track"><span style={{ width: `${Math.min(100, task.progress / task.target * 100)}%` }}/></div><button className={task.claimed ? 'owned' : 'primary'} disabled={task.claimed || task.progress < task.target} onClick={() => claimTask(task)}>{task.claimed ? 'Награда получена' : task.progress >= task.target ? 'Забрать награду' : 'Выполняется'}</button></article>)}</div><small className="muted">Получено наград сегодня: {totalTaskRewards}/{tasks.length}</small></section>}
         {page === 'profile' && <section className="profile-panel"><div className="eyebrow">PLAYER PROFILE</div><div className={`avatar ${profileFrame}`}><span>{equippedItem('avatar')?.icon || avatar}</span></div><label className="profile-label">Имя игрока<input value={playerName} maxLength={24} onChange={e => setPlayerName(e.target.value)}/></label><div className="avatar-picker"><span>Выбери аватар</span><div>{avatars.map(a => <button key={a} className={avatar === a ? 'selected' : ''} onClick={() => setAvatar(a)}>{a}</button>)}</div></div><h2>{playerName || 'Королевский игрок'}</h2><span className="status">{currentVip.icon} {currentVip.name.toUpperCase()} VIP</span><div className="profile-stats"><div><b>{format(balance)}</b><small>БАЛАНС</small></div><div><b>{level}/50</b><small>УРОВЕНЬ</small></div><div><b>{xp}/{level * 100}</b><small>ОПЫТ</small></div></div><div className="progress-label"><b>{level >= 50 ? 'Максимальный уровень' : `До уровня ${level + 1}`}</b><span>{Math.round(xpProgress)}%</span></div><div className="xp-track"><span style={{ width: `${xpProgress}%` }}/></div><div className="profile-stats extended"><div><b>{stats.rounds}</b><small>РАУНДОВ</small></div><div><b>{stats.wins}</b><small>ПОБЕД</small></div><div><b>{stats.losses}</b><small>ПОРАЖЕНИЙ</small></div><div><b>{stats.draws}</b><small>НИЧЬИХ</small></div></div><div className="achievement-panel"><h3>Звания и достижения</h3><p>{currentReward ? `${currentReward.icon} ${currentReward.title}` : '♟ Участник клуба'}</p>{levelRewards.map(r => <div className="activity-row" key={r.level}><span>{r.icon} {r.title}</span><small>{level >= r.level ? 'Открыто' : `Уровень ${r.level}`}</small></div>)}<div className="activity-row"><span>🎮 Первый игровой раунд</span><small>{stats.rounds > 0 ? 'Открыто' : 'Не открыто'}</small></div><div className="activity-row"><span>🏆 Первая победа</span><small>{stats.wins > 0 ? 'Открыто' : 'Не открыто'}</small></div></div><div className="equipment-summary"><h3>Экипировка</h3>{(['frame', 'avatar', 'winEffect', 'table'] as Slot[]).map(slot => <div key={slot}><span>{slot === 'frame' ? 'Рамка' : slot === 'avatar' ? 'Аватар' : slot === 'winEffect' ? 'Эффект победы' : 'Стол'}</span><b>{equippedItem(slot)?.name || 'Не выбрано'}</b></div>)}</div><div className="activity-log"><h3>Последние операции</h3>{activity.length ? activity.slice(0, 15).map(item => <div className="activity-row" key={item.id}><span>{item.text}</span><small>{item.date}</small></div>) : <p className="muted">Пока действий нет.</p>}</div></section>}
       </main>
-      <nav className="bottom-nav">{nav('⌂ Главная', 'home')}{nav('♠ Игры', 'games')}{nav('🛍 Магазин', 'shop')}{nav('☀ Задания', 'tasks')}{nav('👑 VIP', 'vip')}{nav('☺ Профиль', 'profile')}</nav>
+      <nav className="bottom-nav">{nav('⌂ Главная', 'home')}{nav('♠ Игры', 'games')}{nav('🛍 Магазин', 'shop')}{nav('☀ Задания', 'tasks')}{nav('🎁 RC', 'free')}{nav('👑 VIP', 'vip')}{nav('☺ Профиль', 'profile')}</nav>
       <footer>ROYAL CASINO <span>•</span> DEMO VERSION • ТОЛЬКО ВИРТУАЛЬНЫЕ RC</footer>
     </div>
   )

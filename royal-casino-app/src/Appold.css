@@ -1,0 +1,110 @@
+/* ROYAL CASINO — component styles */
+#root { min-height: 100vh; }
+.app-shell { width: 100%; max-width: 620px; min-height: 100vh; margin: 0 auto; padding-bottom: 112px; overflow: hidden; position: relative; background: linear-gradient(180deg,#111016,#09090d); color:#f5f0e8; }
+.topbar { min-height:68px; padding:13px 17px; display:flex; align-items:center; justify-content:space-between; gap:10px; position:sticky; top:0; z-index:20; background:rgba(15,14,20,.97); border-bottom:1px solid rgba(214,170,75,.25); }
+.brand { display:flex; align-items:center; gap:8px; color:#e8bd68; background:transparent; font-size:16px; font-weight:900; letter-spacing:1px; }
+.brand .crown { font-size:25px; }
+.balance-pill { white-space:nowrap; padding:9px 12px; border:1px solid #73572e; border-radius:20px; background:#211a19; color:#f4d58e; font-size:13px; font-weight:800; }
+.main-content { padding:22px 16px 30px; }
+h1,h2,h3 { color:#e8bd68; }
+h1 { font-size:27px; text-align:center; margin:10px 0 16px; }
+h1 span { display:block; }
+h2 { font-size:22px; margin:10px 0 16px; }
+h3 { font-size:16px; margin:12px 0 8px; }
+p { color:#aaa5b1; line-height:1.5; margin:0 0 13px; }
+.eyebrow { color:#b79a69; font-size:10px; font-weight:800; letter-spacing:2px; text-align:center; }
+.muted { color:#9993a0; font-size:13px; }
+.hero,.game-panel,.vip-panel,.profile-panel { padding:22px 17px; border:1px solid rgba(212,169,85,.3); border-radius:20px; background:radial-gradient(circle at top,#2b1d30,#15121a 60%,#111016); box-shadow:0 12px 35px #0007; }
+.hero { text-align:center; padding-top:32px; }
+.hero h1 { font-size:29px; letter-spacing:1px; }
+.hero-actions,.button-row { display:flex; gap:10px; margin:17px 0; }
+.primary,.secondary,.owned,.back { min-height:44px; padding:12px 15px; border-radius:11px; font-weight:800; }
+.primary { color:#17100a; background:linear-gradient(135deg,#f8df9d,#c58a35); box-shadow:0 5px 18px #d39a3d25; }
+.secondary,.back { color:#edcb86; background:#211a20; border:1px solid #69502d; }
+.owned { color:#b9d8bd; background:#183024; border:1px solid #376449; }
+.hero-actions button,.button-row button { flex:1; }
+.stat-grid,.profile-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:22px; }
+.stat-grid>div,.profile-stats>div { padding:12px 5px; border-radius:12px; background:#ffffff09; border:1px solid #ffffff12; min-width:0; }
+.stat-grid strong,.profile-stats b { display:block; color:#f3d48f; font-size:14px; overflow-wrap:anywhere; }
+.stat-grid small,.profile-stats small { display:block; color:#8f8996; font-size:9px; margin-top:5px; }
+.game-grid,.shop-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.game-card,.shop-card { min-width:0; padding:16px; border-radius:15px; border:1px solid #57432e; background:linear-gradient(135deg,#211a24,#121117); color:#f5f0e8; text-align:left; }
+.game-card { display:flex; flex-direction:column; align-items:flex-start; min-height:180px; }
+.game-art { font-size:34px; }
+.game-card h3 { margin:10px 0 5px; }
+.game-card p,.shop-card p { font-size:12px; margin-bottom:12px; }
+.game-card span { margin-top:auto; color:#e8bd68; font-size:11px; font-weight:900; }
+.back { margin-bottom:16px; }
+.game-panel { text-align:center; }
+.roulette-wheel { width:min(250px,70vw); aspect-ratio:1; margin:18px auto; display:grid; place-items:center; border-radius:50%; border:8px solid #b98538; background:radial-gradient(circle,#18151b 0 35%,#5d421f 36% 41%,#171219 42%); box-shadow:0 0 0 3px #f3d58a,0 0 28px #d4a44d55; }
+.roulette-number { width:86px; height:86px; display:grid; place-items:center; border:4px solid #e7bd6a; border-radius:50%; color:#fff; font-size:34px; font-weight:900; background:#24202a; }
+.roulette-number.red,.history-balls .red { background:#a51e31; }
+.roulette-number.black,.history-balls .black { background:#17181d; }
+.roulette-number.green,.history-balls .green { background:#087347; }
+.result-text { margin:14px 0; padding:12px; border-radius:11px; background:#1c1820; border:1px solid #40313e; color:#ead7b3; font-size:13px; }
+.bet-controls { display:grid; gap:12px; text-align:left; }
+.bet-controls label,.single-input,.profile-label { display:grid; gap:7px; color:#d9bd84; font-size:13px; }
+input,select { width:100%; min-width:0; padding:12px; border:1px solid #59442e; border-radius:9px; color:#f5e5c5; background:#100f15; }
+.history { margin-top:17px; color:#d9bd84; font-size:13px; }
+.history-balls { display:flex; flex-wrap:wrap; justify-content:center; gap:7px; margin-top:10px; }
+.history-balls span { min-width:29px; height:29px; display:grid; place-items:center; border-radius:50%; color:white; font-weight:800; font-size:12px; }
+.blackjack-table { padding:15px; border-radius:15px; background:radial-gradient(ellipse,#15523d,#09291f); border:5px solid #684b2c; }
+.hand small { color:#f1d18d; font-weight:800; }
+.cards { min-height:65px; display:flex; justify-content:center; flex-wrap:wrap; gap:6px; margin:10px 0; }
+.playing-card,.card-placeholder { min-width:43px; padding:12px 7px; border-radius:7px; background:#f7f3e9; color:#171717; font-weight:900; }
+.playing-card.red-card { color:#b21e35; }
+.table-divider { padding:9px; color:#e5c47c; border-top:1px solid #ffffff2a; border-bottom:1px solid #ffffff2a; }
+.single-input { margin:15px 0; }
+.dice-display { display:flex; justify-content:center; align-items:center; gap:25px; margin:25px 0; font-size:40px; }
+.dice-display strong { color:#f3d48f; font-size:36px; }
+.shop-card { display:flex; flex-direction:column; align-items:flex-start; }
+.shop-icon { font-size:35px; }
+.shop-card strong { color:#f2d28e; margin:4px 0 12px; }
+.shop-card button { width:100%; margin-top:7px; }
+.equip-button { font-size:11px; }
+.equipment-summary,.achievement-panel,.activity-log,.vip-progress { margin-top:20px; padding:15px; border:1px solid #ffffff17; border-radius:14px; background:#ffffff08; text-align:left; }
+.equipment-summary>div,.activity-row,.tier { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid #ffffff12; font-size:12px; }
+.equipment-summary>div:last-child,.activity-row:last-child,.tier:last-child { border-bottom:0; }
+.equipment-summary span,.activity-row span { color:#d7c7a8; }
+.equipment-summary b,.activity-row small { text-align:right; color:#b9a783; font-size:11px; }
+.vip-panel { text-align:center; }
+.vip-crown { font-size:65px; margin:18px 0 5px; filter:drop-shadow(0 0 18px #d6a64b66); }
+.vip-progress { text-align:left; }
+.progress-label { display:flex; justify-content:space-between; gap:10px; margin:12px 0 7px; color:#d9bd84; font-size:12px; }
+.xp-track { height:11px; overflow:hidden; border-radius:20px; background:#ffffff16; }
+.xp-track span { display:block; height:100%; border-radius:20px; background:linear-gradient(90deg,#9a6b2e,#f5d88e); }
+.vip-tier-list { margin-top:15px; text-align:left; }
+.tier { color:#817b87; }
+.tier.unlocked { color:#f0d08e; }
+.task-list { display:grid; gap:12px; }
+.task-card { padding:15px; border:1px solid #57432e; border-radius:14px; background:#19161e; }
+.task-top { display:flex; justify-content:space-between; gap:10px; }
+.task-top h3 { margin-top:0; }
+.task-top p { font-size:12px; }
+.task-reward { white-space:nowrap; color:#f0d08e; font-size:11px; text-align:right; }
+.task-card button { width:100%; margin-top:12px; }
+.profile-panel { text-align:center; }
+.avatar { width:105px; height:105px; display:grid; place-items:center; margin:18px auto; border-radius:50%; border:3px solid #d7aa5a; color:#f5d68d; background:radial-gradient(circle,#493329,#171219); font-size:52px; box-shadow:0 0 25px #d6a64b44; }
+.avatar.equipped-frame { border:4px solid #e8bd68; box-shadow:0 0 25px #e8bd6880; }
+.avatar.legend-frame { border:4px solid #e8c66a; }
+.avatar.master-frame { border:4px solid #9b8cff; }
+.profile-label { text-align:left; }
+.avatar-picker { margin:14px 0; color:#b8a783; font-size:12px; }
+.avatar-picker>div { display:flex; flex-wrap:wrap; justify-content:center; gap:7px; margin-top:8px; }
+.avatar-picker button { width:37px; height:37px; border-radius:9px; background:#211a24; border:1px solid #57432e; font-size:20px; }
+.avatar-picker button.selected { outline:2px solid #f5d17d; }
+.status { display:inline-block; padding:6px 12px; border-radius:20px; color:#f1d18d; background:#302331; font-size:10px; font-weight:900; }
+.profile-stats { margin:17px 0; }
+.profile-stats.extended { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.activity-log { max-height:330px; overflow:auto; }
+.activity-row { align-items:flex-start; text-align:left; }
+.activity-row span { flex:1; overflow-wrap:anywhere; }
+.level-notice { margin-bottom:18px; padding:16px; border-radius:15px; background:linear-gradient(135deg,rgba(174,132,48,.22),rgba(255,255,255,.05)); border:1px solid rgba(232,198,106,.55); text-align:center; }
+.notice-icon { font-size:28px; }
+.level-notice button { margin-top:10px; }
+.bottom-nav { position:fixed; z-index:30; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:620px; min-height:68px; padding:7px 3px max(7px,env(safe-area-inset-bottom)); display:flex; justify-content:space-around; align-items:center; background:rgba(15,14,21,.98); border-top:1px solid #58452b; backdrop-filter:blur(15px); }
+.nav-item { flex:1; min-width:0; padding:8px 1px; color:#8f8996; background:transparent; font-size:10px; white-space:nowrap; }
+.nav-item.active { color:#f0c875; text-shadow:0 0 12px #e5b75e; }
+footer { padding:12px 8px 20px; text-align:center; color:#756d7a; font-size:9px; letter-spacing:1px; }
+footer span { color:#d3a64e; }
+@media (max-width:390px) { .main-content { padding:16px 11px 25px; } .topbar { padding:11px; } .brand { font-size:13px; } .balance-pill { font-size:11px; padding:8px; } .game-grid,.shop-grid { grid-template-columns:1fr; } .game-card { min-height:145px; } .hero h1 { font-size:24px; } .profile-stats.extended { grid-template-columns:repeat(2,minmax(0,1fr)); } .nav-item { font-size:9px; } }
