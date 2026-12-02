@@ -1,0 +1,686 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  font-family: Arial, Helvetica, sans-serif;
+  color: #f5f0e8;
+  background: #09090d;
+  font-synthesis: none;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at top, #211326 0%, #0c0b11 45%, #07070a 100%);
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  color: inherit;
+  border: none;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.app {
+  width: 100%;
+  max-width: 600px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding-bottom: 95px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #111016, #09090d);
+  position: relative;
+}
+
+.top-header {
+  min-height: 68px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(15, 14, 20, 0.96);
+  border-bottom: 1px solid rgba(214, 170, 75, 0.25);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.brand {
+  color: #e8bd68;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.balance {
+  color: #f4d58e;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  background: #211a19;
+  border: 1px solid #73572e;
+  border-radius: 20px;
+  padding: 9px 12px;
+}
+
+.main-content {
+  padding: 22px 16px;
+}
+
+h1 {
+  font-size: 27px;
+  color: #f4d58e;
+  margin-bottom: 18px;
+  text-align: center;
+}
+
+h2 {
+  font-size: 20px;
+  color: #e8bd68;
+  margin: 25px 0 14px;
+}
+
+h3 {
+  color: #e8bd68;
+  font-size: 16px;
+  margin: 22px 0 12px;
+}
+
+p {
+  color: #aaa5b1;
+  line-height: 1.5;
+  margin-bottom: 14px;
+}
+
+.hero {
+  text-align: center;
+  padding: 35px 16px;
+  border: 1px solid rgba(212, 169, 85, 0.35);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at top, #38233b 0%, #19131e 55%, #111016 100%);
+  box-shadow: 0 12px 40px #0008;
+}
+
+.hero-crown {
+  color: #eac36f;
+  font-size: 65px;
+  margin-bottom: 8px;
+  text-shadow: 0 0 25px #d49b3b88;
+}
+
+.hero h1 {
+  font-size: 30px;
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+}
+
+.hero p {
+  font-size: 14px;
+}
+
+.main-button {
+  width: 100%;
+  padding: 15px 18px;
+  margin: 12px 0;
+  border-radius: 13px;
+  color: #17100a;
+  font-size: 15px;
+  font-weight: 900;
+  background: linear-gradient(135deg, #f8df9d, #c58a35);
+  box-shadow: 0 5px 18px #d39a3d35;
+  transition: 0.2s;
+}
+
+.main-button:active {
+  transform: scale(0.98);
+}
+
+.secondary-button {
+  width: 100%;
+  padding: 14px;
+  margin: 7px 0;
+  border: 1px solid #69502d;
+  border-radius: 12px;
+  color: #edcb86;
+  background: #211a20;
+  font-weight: 700;
+}
+
+.game-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.game-card {
+  width: 100%;
+  min-height: 88px;
+  padding: 17px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  border-radius: 15px;
+  border: 1px solid #40313e;
+  background: linear-gradient(135deg, #211a27, #121117);
+  font-size: 22px;
+}
+
+.game-card strong {
+  color: #f0d08e;
+  font-size: 15px;
+}
+
+.game-card span {
+  margin-left: auto;
+  color: #aaa2ad;
+  font-size: 11px;
+}
+
+.bottom-nav {
+  position: fixed;
+  z-index: 30;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 600px;
+  min-height: 72px;
+  padding: 8px 4px;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  background: rgba(15, 14, 21, 0.98);
+  border-top: 1px solid #58452b;
+  backdrop-filter: blur(15px);
+}
+
+.bottom-nav button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 1px;
+  color: #8f8996;
+  background: transparent;
+  font-size: 10px;
+}
+
+.bottom-nav button span {
+  font-size: 22px;
+}
+
+.bottom-nav button.active {
+  color: #f0c875;
+}
+
+.bottom-nav button.active span {
+  text-shadow: 0 0 15px #e5b75e;
+}
+
+/* =========================
+   ROYAL ROULETTE
+========================= */
+
+.roulette-page {
+  text-align: center;
+}
+
+.back-button {
+  display: block;
+  margin-bottom: 20px;
+  padding: 10px 15px;
+  color: #e8c77e;
+  background: #211a22;
+  border: 1px solid #59452c;
+  border-radius: 10px;
+}
+
+.roulette-page h1 {
+  font-size: 25px;
+  margin-bottom: 24px;
+}
+
+/* Внешний корпус колеса */
+
+.roulette-wheel {
+  width: min(340px, calc(100vw - 48px));
+  aspect-ratio: 1 / 1;
+  margin: 12px auto 20px;
+  position: relative;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #18151b 58%, #5d421f 59%, #d6a64f 63%, #4a3219 67%, #171219 70%);
+  border: 5px solid #b98538;
+  box-shadow:
+    0 0 0 3px #f3d58a,
+    0 0 0 8px #4b321d,
+    0 0 28px #d4a44d66,
+    0 18px 40px #000b;
+}
+
+/* Вращающийся диск */
+
+.roulette-disc {
+  position: absolute;
+  inset: 13px;
+  border-radius: 50%;
+  border: 5px solid #e0b75e;
+  box-shadow:
+    inset 0 0 0 3px #20170f,
+    inset 0 0 18px #000;
+  transition: transform 3.5s cubic-bezier(0.12, 0.78, 0.12, 1);
+  will-change: transform;
+  overflow: hidden;
+}
+
+/* Номера на секторах */
+
+.roulette-numbers {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.roulette-numbers span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 25px;
+  height: 27px;
+  margin-left: -12.5px;
+  margin-top: -13.5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 1px 3px #000;
+  border-radius: 4px;
+}
+
+.roulette-numbers span.red {
+  color: #fff;
+}
+
+.roulette-numbers span.black {
+  color: #fff;
+}
+
+.roulette-numbers span.green {
+  color: #fff;
+  font-size: 13px;
+}
+
+/* Неподвижная золотая стрелка */
+
+.roulette-pointer {
+  position: absolute;
+  z-index: 8;
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 13px solid transparent;
+  border-right: 13px solid transparent;
+  border-top: 27px solid #ffe29a;
+  filter: drop-shadow(0 2px 4px #000);
+}
+
+/* Центральная часть */
+
+.roulette-result {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 88px;
+  height: 88px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 4px solid #e7bd6a;
+  background:
+    radial-gradient(circle at 35% 30%, #493329, #171017 70%);
+  color: #f7d991;
+  font-size: 34px;
+  font-weight: 900;
+  box-shadow:
+    0 0 0 5px #241a16,
+    0 0 20px #e2b65b55,
+    inset 0 0 15px #000;
+}
+
+.roulette-wheel.spinning .roulette-result {
+  box-shadow:
+    0 0 0 5px #241a16,
+    0 0 30px #f0c56d99,
+    inset 0 0 15px #000;
+}
+
+.roulette-result-label {
+  color: #f1d18d;
+  font-size: 19px;
+  font-weight: 900;
+  margin: 20px 0 12px;
+  min-height: 25px;
+}
+
+.timer {
+  display: inline-block;
+  padding: 9px 18px;
+  margin: 5px 0 14px;
+  border-radius: 20px;
+  color: #f1cf85;
+  background: #251d20;
+  border: 1px solid #6a4d2c;
+  font-weight: 800;
+}
+
+.roulette-message {
+  padding: 12px;
+  border-radius: 12px;
+  color: #e8d4ad;
+  background: #1c1820;
+  border: 1px solid #3e303e;
+}
+
+/* Выбор чисел */
+
+.number-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.number-grid button {
+  min-height: 43px;
+  border-radius: 8px;
+  border: 1px solid #ffffff22;
+  font-weight: 900;
+  font-size: 14px;
+  box-shadow: inset 0 1px 2px #ffffff22;
+}
+
+.number-grid button.red,
+.history-number.red {
+  background: linear-gradient(145deg, #d52d43, #821324);
+  color: white;
+}
+
+.number-grid button.black,
+.history-number.black {
+  background: linear-gradient(145deg, #35363c, #101115);
+  color: white;
+}
+
+.number-grid button.green,
+.history-number.green {
+  background: linear-gradient(145deg, #0c9c5c, #075333);
+  color: white;
+}
+
+.number-grid button.selected,
+.bet-options button.selected {
+  outline: 3px solid #f5d17d;
+  box-shadow: 0 0 14px #f5d17d77;
+  transform: scale(1.04);
+}
+
+/* Ставки */
+
+.bet-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.bet-options button {
+  padding: 11px 13px;
+  min-height: 40px;
+  border-radius: 9px;
+  border: 1px solid #55412c;
+  background: #211b22;
+  color: #e8d3a4;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.bet-options button:disabled {
+  opacity: 0.5;
+}
+
+.roulette-history {
+  min-height: 45px;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #17151b;
+}
+
+.history-number {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.small-note {
+  margin-top: 18px;
+  color: #827b87;
+  font-size: 11px;
+}
+
+/* =========================
+   ROOMS
+========================= */
+
+.room-actions {
+  display: grid;
+  gap: 8px;
+  margin: 15px 0 25px;
+}
+
+.modal {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 18px 0;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid #76572f;
+  background: #1b1720;
+  box-shadow: 0 12px 35px #0008;
+}
+
+.modal h2 {
+  margin: 0 0 10px;
+}
+
+.modal input,
+.modal select {
+  width: 100%;
+  padding: 13px;
+  border-radius: 9px;
+  border: 1px solid #59442e;
+  color: #f5e5c5;
+  background: #100f15;
+  outline: none;
+}
+
+.modal label {
+  color: #d9bd84;
+  font-size: 13px;
+}
+
+.room-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 16px;
+  margin: 12px 0;
+  border-radius: 14px;
+  border: 1px solid #40313e;
+  background: #19161e;
+}
+
+.room-card strong {
+  color: #f0d18d;
+  font-size: 17px;
+}
+
+.room-card span {
+  color: #aaa3af;
+  font-size: 13px;
+}
+
+.room-card button {
+  padding: 10px;
+  border-radius: 9px;
+  color: #edcf91;
+  background: #302331;
+  border: 1px solid #654a37;
+}
+
+/* =========================
+   SHOP
+========================= */
+
+.shop-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 13px 0;
+  padding: 17px;
+  border: 1px solid #57432e;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #211a24, #121117);
+}
+
+.shop-card strong {
+  color: #f2d28e;
+  font-size: 18px;
+}
+
+.shop-card button {
+  padding: 11px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #f4d68f, #b77c30);
+  color: #1a1209;
+  font-weight: 900;
+  font-size: 12px;
+}
+
+/* =========================
+   PROFILE
+========================= */
+
+.profile-page {
+  text-align: center;
+  padding-top: 15px;
+}
+
+.profile-avatar {
+  width: 105px;
+  height: 105px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 20px auto;
+  border-radius: 50%;
+  border: 3px solid #d7aa5a;
+  color: #f5d68d;
+  background: radial-gradient(circle, #493329, #171219);
+  font-size: 55px;
+  box-shadow: 0 0 25px #d6a64b44;
+}
+
+.profile-page h2 {
+  margin: 15px 0;
+}
+
+/* Уведомления */
+
+.notice {
+  position: fixed;
+  z-index: 50;
+  bottom: 88px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 30px);
+  max-width: 560px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid #b68a43;
+  color: #f4dfb4;
+  background: #29202b;
+  box-shadow: 0 8px 25px #0009;
+}
+
+.notice button {
+  color: #f4d58e;
+  background: transparent;
+  font-size: 19px;
+}
+
+/* Маленькие экраны */
+
+@media (max-width: 370px) {
+  .roulette-numbers span {
+    font-size: 10px;
+  }
+
+  .roulette-result {
+    width: 76px;
+    height: 76px;
+    font-size: 29px;
+  }
+
+  .brand {
+    font-size: 14px;
+  }
+
+  .balance {
+    font-size: 12px;
+  }
+
+  .number-grid {
+    gap: 5px;
+  }
+}
