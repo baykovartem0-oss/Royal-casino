@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { supabase, signInPlayer } from './lib/supabase'
 import './App.css'
 
-type Page = 'home' | 'games' | 'roulette' | 'blackjack' | 'dice' | 'shop' | 'vip' | 'profile' | 'tasks' | 'free'
+type Page = 'home' | 'games' | 'roulette' | 'blackjack' | 'dice' | 'shop' | 'vip' | 'profile' | 'tasks' | 'free' | 'leaderboard' | 'admin'
+type LeaderboardPlayer = { user_id: string; player_name: string | null; avatar: string | null; balance: number }
 type Bet = { kind: 'red' | 'black' | 'even' | 'odd' | 'low' | 'high' | 'number'; value?: number; amount: number }
 type Slot = 'frame' | 'avatar' | 'winEffect' | 'table'
 type ShopItem = { id: number; name: string; description: string; price: number; icon: string; slot: Slot; owned?: boolean }
@@ -69,7 +71,7 @@ export default function App() {
   const [level, setLevel] = useState(() => Math.min(50, Math.max(1, readNumber('royal_level', 1))))
   const [xp, setXp] = useState(() => readNumber('royal_xp', 0))
   const [levelNotice, setLevelNotice] = useState<LevelReward | null>(null)
-  const [legacyVip, setLegacyVip] = useState(() => { try { return localStorage.getItem('royal_vip') === 'true' } catch { return false } })
+  const [legacyVip] = useState(() => { try { return localStorage.getItem('royal_vip') === 'true' } catch { return false } })
   const [shop, setShop] = useState<ShopItem[]>(() => {
     const saved = readJson<ShopItem[] | null>('royal_shop', null)
     if (!saved) return initialShop
@@ -84,6 +86,22 @@ export default function App() {
   const [avatar, setAvatar] = useState(() => {
     try { return localStorage.getItem('royal_avatar') || '♛' } catch { return '♛' }
   })
+  const [cloudUserId, setCloudUserId] = useState<string | null>(null)
+  const [cloudReady, setCloudReady] = useState(false)
+  const [cloudSyncStatus, setCloudSyncStatus] = useState('Подключение к облаку…')
+  const [leaderboard, setLeaderboard] = useState<LeaderboardPlayer[]>([])
+  const [leaderboardLoading, setLeaderboardLoading] = useState(false)
+  const [leaderboardError, setLeaderboardError] = useState('')
+  const [leaderboardRefreshKey, setLeaderboardRefreshKey] = useState(0)
+  const [adminAuthorized, setAdminAuthorized] = useState(false)
+  const [adminCheckDone, setAdminCheckDone] = useState(false)
+  const [adminBusy, setAdminBusy] = useState(false)
+  const [adminMessage, setAdminMessage] = useState('')
+  const [adminPlayers, setAdminPlayers] = useState<LeaderboardPlayer[]>([])
+  const [adminSearch, setAdminSearch] = useState('')
+  const [adminTargetUserId, setAdminTargetUserId] = useState('')
+  const [adminAmount, setAdminAmount] = useState(100)
+  const [adminReason, setAdminReason] = useState('Корректировка виртуального баланса')
   const [equipment, setEquipment] = useState<Equipment>(() => readJson<Equipment>('royal_equipment', {}))
   const [taskDate, setTaskDate] = useState(() => {
     try { return localStorage.getItem('royal_tasks_date') || todayKey() } catch { return todayKey() }
@@ -121,6 +139,187 @@ export default function App() {
   useEffect(() => { localStorage.setItem('royal_equipment', JSON.stringify(equipment)) }, [equipment])
   useEffect(() => { localStorage.setItem('royal_tasks', JSON.stringify(tasks)) }, [tasks])
   useEffect(() => { localStorage.setItem('royal_tasks_date', taskDate) }, [taskDate])
+
+  // Авторизация и загрузка облачного профиля. Существующую запись не дублируем.
+  useEffect(() => {
+    let cancelled = false
+
+    const initializeCloudProfile = async () => {
+      try {
+        const user = await signInPlayer()
+        if (!user?.id) throw new Error('Supabase не вернул идентификатор игрока')
+
+        const localBalanceExists = (() => {
+          try { return localStorage.getItem('royal_balance') !== null } catch { return false }
+        })()
+        const localBalance = readNumber('royal_balance', 1000)
+        const localName = (() => {
+          try { return localStorage.getItem('royal_player_name') || 'Королевский игрок' } catch { return 'Королевский игрок' }
+        })()
+        const localAvatar = (() => {
+          try { return localStorage.getItem('royal_avatar') || '♛' } catch { return '♛' }
+        })()
+
+        const fetchProfile = () => supabase
+          .from('players')
+          .select('id, user_id, player_name, avatar, balance')
+          .eq('user_id', user.id)
+          .maybeSingle()
+
+        let { data: profile, error: profileError } = await fetchProfile()
+        if (profileError) throw profileError
+
+        if (!profile) {
+          const { data: created, error: createError } = await supabase
+            .from('players')
+            .insert({
+              user_id: user.id,
+              player_name: localName,
+              avatar: localAvatar,
+              balance: localBalance,
+            })
+            .select('id, user_id, player_name, avatar, balance')
+            .single()
+
+          if (createError) {
+            // Если параллельная вкладка успела создать профиль, перечитываем его.
+            const retry = await fetchProfile()
+            if (retry.error || !retry.data) throw createError
+            profile = retry.data
+          } else {
+            profile = created
+          }
+        }
+
+        if (cancelled || !profile) return
+
+        const cloudBalance = Math.max(0, Number(profile.balance) || 0)
+        // Не теряем сохранённые локально RC при первом связывании:
+        // если локального ключа ещё нет, считаем облачный баланс главным.
+        const reconciledBalance = localBalanceExists
+          ? Math.max(cloudBalance, localBalance)
+          : cloudBalance
+
+        setPlayerName(profile.player_name || localName)
+        setAvatar(profile.avatar || localAvatar)
+        setBalance(reconciledBalance)
+        setCloudUserId(user.id)
+        setCloudReady(true)
+        setCloudSyncStatus('Облако подключено')
+      } catch (error) {
+        console.error('ROYAL CASINO: ошибка подключения Supabase', error)
+        if (!cancelled) {
+          setCloudSyncStatus('Облачная синхронизация недоступна')
+        }
+      }
+    }
+
+    void initializeCloudProfile()
+    return () => { cancelled = true }
+  }, [])
+
+  // Загружаем общий рейтинг из уже существующей таблицы Supabase.
+  useEffect(() => {
+    if (page !== 'leaderboard') return
+    let cancelled = false
+    const loadLeaderboard = async () => {
+      setLeaderboardLoading(true)
+      setLeaderboardError('')
+      try {
+        const { data, error } = await supabase
+          .from('players')
+          .select('user_id, player_name, avatar, balance')
+          .order('balance', { ascending: false })
+          .limit(100)
+        if (error) throw error
+        if (!cancelled) setLeaderboard((data || []) as LeaderboardPlayer[])
+      } catch (e) {
+        console.error('ROYAL CASINO leaderboard:', e)
+        if (!cancelled) setLeaderboardError('Не удалось загрузить рейтинг. Проверьте SELECT-политику RLS для таблицы players.')
+      } finally {
+        if (!cancelled) setLeaderboardLoading(false)
+      }
+    }
+    void loadLeaderboard()
+    return () => { cancelled = true }
+  }, [page, leaderboardRefreshKey])
+
+  // Admin authorization is checked by the Supabase Edge Function; never trust a client-side flag.
+  useEffect(() => {
+    let cancelled = false
+    const checkAdmin = async () => {
+      try {
+        const { data, error } = await supabase.functions.invoke('royal-admin', { body: { action: 'check' } })
+        if (error) throw error
+        if (!cancelled) setAdminAuthorized(data?.isAdmin === true)
+      } catch (e) {
+        console.info('ROYAL CASINO: admin endpoint not configured yet', e)
+        if (!cancelled) setAdminAuthorized(false)
+      } finally { if (!cancelled) setAdminCheckDone(true) }
+    }
+    void checkAdmin()
+    return () => { cancelled = true }
+  }, [cloudUserId])
+
+  const adminLoadPlayers = async () => {
+    setAdminBusy(true); setAdminMessage('')
+    try {
+      const { data, error } = await supabase.functions.invoke('royal-admin', { body: { action: 'list_players', search: adminSearch.trim() } })
+      if (error) throw error
+      if (data?.ok !== true || !Array.isArray(data.players)) throw new Error(data?.message || 'No player list')
+      setAdminPlayers(data.players as LeaderboardPlayer[])
+      setAdminMessage(`Загружено игроков: ${data.players.length}`)
+    } catch (e) {
+      console.error('ROYAL CASINO admin list:', e)
+      setAdminMessage('Список недоступен. Сначала настройте и разверните защищённую Edge Function royal-admin в Supabase.')
+    } finally { setAdminBusy(false) }
+  }
+
+  const adminAdjustBalance = async () => {
+    const delta = Math.trunc(Number(adminAmount))
+    if (!adminTargetUserId.trim() || !Number.isFinite(delta) || delta === 0 || Math.abs(delta) > 1000000) {
+      setAdminMessage('Укажите user_id и целое изменение от -1 000 000 до 1 000 000 RC, не равное нулю.'); return
+    }
+    if (!adminReason.trim()) { setAdminMessage('Добавьте причину операции для аудита.'); return }
+    setAdminBusy(true); setAdminMessage('')
+    try {
+      const { data, error } = await supabase.functions.invoke('royal-admin', { body: { action: 'adjust_balance', user_id: adminTargetUserId.trim(), delta, reason: adminReason.trim().slice(0, 200) } })
+      if (error) throw error
+      if (data?.ok !== true) throw new Error(data?.message || 'Operation rejected')
+      setAdminMessage(`Баланс изменён. Новый баланс: ${Number(data.balance).toLocaleString('ru-RU')} RC`)
+      await adminLoadPlayers()
+    } catch (e) {
+      console.error('ROYAL CASINO admin balance:', e)
+      setAdminMessage('Операция не выполнена. Сервер обязан проверять права и журналировать изменение.')
+    } finally { setAdminBusy(false) }
+  }
+
+  // Синхронизируем только собственный профиль текущего пользователя.
+  // Обновление отложено, чтобы несколько быстрых изменений объединялись.
+  useEffect(() => {
+    if (!cloudReady || !cloudUserId) return
+
+    const timer = window.setTimeout(async () => {
+      try {
+        const { error } = await supabase
+          .from('players')
+          .update({
+            player_name: (playerName.trim() || 'Королевский игрок').slice(0, 24),
+            avatar,
+            balance: Math.max(0, Math.floor(balance)),
+          })
+          .eq('user_id', cloudUserId)
+
+        if (error) throw error
+        setCloudSyncStatus('Облако подключено')
+      } catch (error) {
+        console.error('ROYAL CASINO: не удалось синхронизировать профиль', error)
+        setCloudSyncStatus('Ошибка синхронизации')
+      }
+    }, 350)
+
+    return () => window.clearTimeout(timer)
+  }, [balance, playerName, avatar, cloudReady, cloudUserId])
 
   useEffect(() => {
     const today = todayKey()
@@ -162,7 +361,6 @@ export default function App() {
     }))
   }
   const currentReward = [...levelRewards].reverse().find(item => level >= item.level)
-  const nextReward = levelRewards.find(item => item.level > level)
   const xpProgress = level >= 50 ? 100 : Math.min(100, (xp / (level * 100)) * 100)
   const vipTiers = [{ level: 1, name: 'Bronze', icon: '🥉' }, { level: 5, name: 'Silver', icon: '🥈' }, { level: 10, name: 'Gold', icon: '🥇' }, { level: 20, name: 'Platinum', icon: '💠' }, { level: 30, name: 'Diamond', icon: '💎' }, { level: 40, name: 'Royal', icon: '👑' }, { level: 50, name: 'Legend', icon: '🌟' }]
   const currentVip = [...vipTiers].reverse().find(t => level >= t.level) || vipTiers[0]
@@ -172,7 +370,6 @@ export default function App() {
   const format = (n: number) => `${Math.floor(n).toLocaleString('ru-RU')} RC`
   const validBet = (value: number) => Number.isFinite(value) && Number.isInteger(value) && value >= 10
   const rouletteColor = rouletteResult === null ? '' : rouletteResult === 0 ? 'green' : RED.has(rouletteResult) ? 'red' : 'black'
-  const ownedItem = (id: number) => shop.find(item => item.id === id)?.owned
   const equippedItem = (slot: Slot) => shop.find(item => item.id === equipment[slot])
   const profileFrame = equipment.frame ? 'equipped-frame' : level >= 50 ? 'legend-frame' : level >= 20 ? 'master-frame' : ''
   const totalTaskRewards = useMemo(() => tasks.filter(t => t.claimed).length, [tasks])
@@ -311,6 +508,7 @@ export default function App() {
     <div className="app-shell">
       <header className="topbar">
         <button className="brand" onClick={() => go('home')}><span className="crown">♛</span><span>ROYAL <b>CASINO</b></span></button>
+        <div className="cloud-status" aria-live="polite">☁ {cloudSyncStatus}</div>
         <div className="balance-pill">🪙 {format(balance)}</div>
       </header>
       <main className="main-content">
@@ -331,6 +529,37 @@ export default function App() {
           <article className="free-card"><div className="free-icon">🛟</div><div><h3>Аварийная помощь</h3><p>Если баланс опустился до нуля, можно получить 300 RC один раз в день.</p></div><button className={balance > 0 || emergencyDate === today ? 'owned' : 'primary'} disabled={balance > 0 || emergencyDate === today} onClick={claimEmergency}>{balance > 0 ? 'Доступно при 0 RC' : emergencyDate === today ? 'Уже использовано' : 'Получить +300 RC'}</button></article>
           <div className="free-balance">Твой текущий баланс: <strong>{format(balance)}</strong></div>
         </section>}
+        {page === 'leaderboard' && <section className="profile-panel leaderboard-panel">
+          <button className="back" onClick={() => go('home')}>← На главную</button>
+          <div className="eyebrow">ROYAL CLUB</div><h2>🏆 TOP игроков</h2>
+          <p className="muted">Рейтинг по балансу виртуальных Royal Coins. Максимум 100 игроков.</p>
+          {leaderboardLoading && <p className="muted">Загружаем рейтинг…</p>}
+          {leaderboardError && <p className="result-text">{leaderboardError}</p>}
+          {!leaderboardLoading && !leaderboardError && leaderboard.length === 0 && <p className="muted">Пока игроков нет в рейтинге.</p>}
+          <div className="task-list">{leaderboard.map((player, index) => <article className="task-card leaderboard-row" key={player.user_id}>
+            <div className="task-top"><div><h3>{index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`} {player.player_name || 'Королевский игрок'}</h3><p>{player.user_id === cloudUserId ? 'Это ваш профиль' : 'Игрок клуба'}</p></div><span className="task-reward">{Number(player.balance || 0).toLocaleString('ru-RU')} RC<br/>{player.avatar || '♛'}</span></div>
+          </article>)}</div>
+          <button className="secondary" onClick={() => setLeaderboardRefreshKey(v => v + 1)} disabled={leaderboardLoading}>Обновить рейтинг</button>
+        </section>}
+        {page === 'admin' && <section className="profile-panel leaderboard-panel">
+          <button className="back" onClick={() => go('home')}>← На главную</button>
+          <div className="eyebrow">ROYAL CONTROL</div><h2>🛡 Админ-панель</h2>
+          {!adminCheckDone && <p className="muted">Проверяем права через сервер…</p>}
+          {adminCheckDone && !adminAuthorized && <p className="result-text">Доступ запрещён или Edge Function royal-admin ещё не настроена. Клиент сам не выдаёт админские права.</p>}
+          {adminAuthorized && <>
+            <p className="muted">Управление балансами виртуальных RC. Сервер должен проверять и журналировать каждую операцию.</p>
+            <label className="profile-label">Поиск по имени или user_id<input value={adminSearch} onChange={e => setAdminSearch(e.target.value)} placeholder="Имя или UUID"/></label>
+            <button className="secondary" disabled={adminBusy} onClick={adminLoadPlayers}>{adminBusy ? 'Загрузка…' : 'Загрузить игроков'}</button>
+            <div className="task-list">{adminPlayers.map(p => <article className="task-card" key={p.user_id}><div className="task-top"><div><h3>{p.avatar || '♛'} {p.player_name || 'Королевский игрок'}</h3><p>{p.user_id}</p></div><span className="task-reward">{Number(p.balance || 0).toLocaleString('ru-RU')} RC</span></div><button className="secondary" onClick={() => setAdminTargetUserId(p.user_id)}>Выбрать игрока</button></article>)}</div>
+            <h3>Изменить виртуальный баланс</h3>
+            <label className="profile-label">UUID игрока<input value={adminTargetUserId} onChange={e => setAdminTargetUserId(e.target.value)} placeholder="user_id из списка"/></label>
+            <label className="profile-label">Изменение RC (+ начислить / − списать)<input type="number" step="1" min="-1000000" max="1000000" value={adminAmount} onChange={e => setAdminAmount(Number(e.target.value))}/></label>
+            <label className="profile-label">Причина операции<input value={adminReason} maxLength={200} onChange={e => setAdminReason(e.target.value)}/></label>
+            <button className="primary" disabled={adminBusy} onClick={adminAdjustBalance}>Применить изменение</button>
+          </>}
+          {adminMessage && <p className="result-text" role="status">{adminMessage}</p>}
+          <small className="muted">Проверка роли, обновление баланса и журналирование выполняются на сервере Supabase, не в клиентском TSX.</small>
+        </section>}
         {page === 'games' && <section><div className="section-head"><div><div className="eyebrow">GAME LOBBY</div><h2>Выбери игру</h2></div></div><div className="game-grid">
           <button className="game-card" onClick={() => go('roulette')}><div className="game-art">🎡</div><h3>Европейская рулетка</h3><p>Колесо, 37 чисел и ставки</p><span>ИГРАТЬ →</span></button>
           <button className="game-card" onClick={() => go('blackjack')}><div className="game-art">🂡</div><h3>Блэкджек</h3><p>Победи дилера, набрав 21</p><span>ИГРАТЬ →</span></button>
@@ -344,7 +573,7 @@ export default function App() {
         {page === 'tasks' && <section><div className="eyebrow">DAILY CHALLENGES</div><h2>Ежедневные задания</h2><p className="muted">Задания обновляются каждый день. Награды начисляются только в виртуальных RC и XP.</p><div className="task-list">{tasks.map(task => <article className="task-card" key={task.id}><div className="task-top"><div><h3>{task.title}</h3><p>{task.description}</p></div><span className="task-reward">🪙 {task.rc} RC<br/>⭐ {task.xp} XP</span></div><div className="progress-label"><span>Прогресс</span><b>{task.progress}/{task.target}</b></div><div className="xp-track"><span style={{ width: `${Math.min(100, task.progress / task.target * 100)}%` }}/></div><button className={task.claimed ? 'owned' : 'primary'} disabled={task.claimed || task.progress < task.target} onClick={() => claimTask(task)}>{task.claimed ? 'Награда получена' : task.progress >= task.target ? 'Забрать награду' : 'Выполняется'}</button></article>)}</div><small className="muted">Получено наград сегодня: {totalTaskRewards}/{tasks.length}</small></section>}
         {page === 'profile' && <section className="profile-panel"><div className="eyebrow">PLAYER PROFILE</div><div className={`avatar ${profileFrame}`}><span>{equippedItem('avatar')?.icon || avatar}</span></div><label className="profile-label">Имя игрока<input value={playerName} maxLength={24} onChange={e => setPlayerName(e.target.value)}/></label><div className="avatar-picker"><span>Выбери аватар</span><div>{avatars.map(a => <button key={a} className={avatar === a ? 'selected' : ''} onClick={() => setAvatar(a)}>{a}</button>)}</div></div><h2>{playerName || 'Королевский игрок'}</h2><span className="status">{currentVip.icon} {currentVip.name.toUpperCase()} VIP</span><div className="profile-stats"><div><b>{format(balance)}</b><small>БАЛАНС</small></div><div><b>{level}/50</b><small>УРОВЕНЬ</small></div><div><b>{xp}/{level * 100}</b><small>ОПЫТ</small></div></div><div className="progress-label"><b>{level >= 50 ? 'Максимальный уровень' : `До уровня ${level + 1}`}</b><span>{Math.round(xpProgress)}%</span></div><div className="xp-track"><span style={{ width: `${xpProgress}%` }}/></div><div className="profile-stats extended"><div><b>{stats.rounds}</b><small>РАУНДОВ</small></div><div><b>{stats.wins}</b><small>ПОБЕД</small></div><div><b>{stats.losses}</b><small>ПОРАЖЕНИЙ</small></div><div><b>{stats.draws}</b><small>НИЧЬИХ</small></div></div><div className="achievement-panel"><h3>Звания и достижения</h3><p>{currentReward ? `${currentReward.icon} ${currentReward.title}` : '♟ Участник клуба'}</p>{levelRewards.map(r => <div className="activity-row" key={r.level}><span>{r.icon} {r.title}</span><small>{level >= r.level ? 'Открыто' : `Уровень ${r.level}`}</small></div>)}<div className="activity-row"><span>🎮 Первый игровой раунд</span><small>{stats.rounds > 0 ? 'Открыто' : 'Не открыто'}</small></div><div className="activity-row"><span>🏆 Первая победа</span><small>{stats.wins > 0 ? 'Открыто' : 'Не открыто'}</small></div></div><div className="equipment-summary"><h3>Экипировка</h3>{(['frame', 'avatar', 'winEffect', 'table'] as Slot[]).map(slot => <div key={slot}><span>{slot === 'frame' ? 'Рамка' : slot === 'avatar' ? 'Аватар' : slot === 'winEffect' ? 'Эффект победы' : 'Стол'}</span><b>{equippedItem(slot)?.name || 'Не выбрано'}</b></div>)}</div><div className="activity-log"><h3>Последние операции</h3>{activity.length ? activity.slice(0, 15).map(item => <div className="activity-row" key={item.id}><span>{item.text}</span><small>{item.date}</small></div>) : <p className="muted">Пока действий нет.</p>}</div></section>}
       </main>
-      <nav className="bottom-nav">{nav('⌂ Главная', 'home')}{nav('♠ Игры', 'games')}{nav('🛍 Магазин', 'shop')}{nav('☀ Задания', 'tasks')}{nav('🎁 RC', 'free')}{nav('👑 VIP', 'vip')}{nav('☺ Профиль', 'profile')}</nav>
+      <nav className="bottom-nav">{adminAuthorized && nav('🛡 Админ', 'admin')}{nav('⌂ Главная', 'home')}{nav('♠ Игры', 'games')}{nav('🏆 TOP', 'leaderboard')}{nav('🛍 Магазин', 'shop')}{nav('☀ Задания', 'tasks')}{nav('🎁 RC', 'free')}{nav('👑 VIP', 'vip')}{nav('☺ Профиль', 'profile')}</nav>
       <footer>ROYAL CASINO <span>•</span> DEMO VERSION • ТОЛЬКО ВИРТУАЛЬНЫЕ RC</footer>
     </div>
   )
